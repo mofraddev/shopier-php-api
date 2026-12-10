@@ -36,5 +36,7 @@ $shopier->setOrderShipping([
 'shipping_country' => 'Türkiye',
 'shipping_postcode' => '34000',
 ]);
-die($shopier->run($order_oid, $order_total, $_SERVER['HTTP_HOST'] . '/callback/shopier'));
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$callback_url = $scheme . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost') . '/callback/shopier';
+die($shopier->run($order_oid, $order_total, $callback_url));
 
