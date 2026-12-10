@@ -89,7 +89,7 @@ class Shopier
 				'is_in_frame' => 0,
 				'current_language' => $this->lang(),
 				'modul_version' => $this->module_version,
-				'random_nr' => rand(100000, 999999)
+				'random_nr' => random_int(100000, 999999)
 			);
 
 
@@ -166,7 +166,7 @@ class Shopier
 					return $key . '="' . $value . '"';
 				}, array_keys($attributes), array_values($attributes));
 				$attribute_string = implode(' ', $attributes);
-				$html_in = $element['source'];
+				$html_in = $element['source'] ?? '';
 				$string .= "<{$element['tag']} {$attribute_string} > " . $html_in;
 
 				if (isset($element['children']) && is_array($element['children']))
@@ -182,28 +182,27 @@ class Shopier
 		//shopierden gelen dataları kontrol eder.
 		public function verifyShopierSignature($post_data)
 		{
-
-			if (isset($post_data['platform_order_id'])) {
-				$order_id = $post_data['platform_order_id'];
-				$random_nr = $post_data['random_nr'];
-				if ($order_id != '') {
-					$signature = base64_decode($_POST["signature"]);
-					$expected = hash_hmac('sha256', $random_nr . $order_id, $this->api_secret, true);
-
-					if ($signature == $expected)
-						return true;
-
-				}
-
-
+			if (empty($post_data['platform_order_id']) || !isset($post_data['signature'])) {
+				return false;
 			}
-			return false;
+
+			$random_nr = $post_data['random_nr'] ?? '';
+			$order_id = $post_data['platform_order_id'];
+			$total_order_value = $post_data['total_order_value'] ?? '';
+			$currency = $post_data['currency'] ?? '';
+
+			$data = $random_nr . $order_id . $total_order_value . $currency;
+			$signature = base64_decode($post_data['signature']);
+			$expected = hash_hmac('sha256', $data, $this->api_secret, true);
+
+			return hash_equals($expected, $signature);
 		}
 
 		private function buyerFields()
 		{
 			return [
 				'id' => true,
+				'paket' => true,
 				'first_name' => true,
 				'last_name' => true,
 				'email' => true,
@@ -238,7 +237,7 @@ class Shopier
 				'USD' => 1,
 				'EUR' => 2,
 			];
-			return $currencyList[strtoupper($this->currency)];
+			return $currencyList[strtoupper($this->currency)] ?? 0;
 		}
 
 		private function lang()
